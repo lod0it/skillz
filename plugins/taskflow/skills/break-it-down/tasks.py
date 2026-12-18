@@ -1130,6 +1130,14 @@ def cmd_exclusive(board, args):
         path.unlink(missing_ok=True)
 
 
+def _worktree_command(name):
+    def run(board, args):
+        sys.modules.setdefault("tasks", sys.modules[__name__])  # run as a script, this module is __main__
+        import worktrees
+        return getattr(worktrees, name)(board, args)
+    return run
+
+
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else list(argv)
     json_mode = "--json" in argv
@@ -1189,6 +1197,17 @@ def main(argv=None):
                                                          "10-minute limit of a tool call)")
     p.add_argument("command", nargs=argparse.REMAINDER, help='one quoted string: "cd backend; uv run pytest"')
     p.set_defaults(run=cmd_exclusive)
+    p = sub.add_parser("land", help="from a worktree: merge the main branch, push, update the main checkout, "
+                                    "remove the worktree and its branch")
+    p.add_argument("--keep", action="store_true", help="keep the worktree after the push")
+    p.add_argument("--wait", type=float, default=2, help="minutes to wait for a running suite before the main "
+                                                         "checkout is left to the next sync (default 2)")
+    p.set_defaults(run=_worktree_command("cmd_land"))
+    p = sub.add_parser("sync", help="update the main checkout from its remote; remove the worktrees that landed")
+    p.add_argument("--idle", type=float, default=60, help="minutes without a git operation before a landed "
+                                                          "worktree is removed (default 60)")
+    p.add_argument("--wait", type=float, default=2, help="minutes to wait for a running suite (default 2)")
+    p.set_defaults(run=_worktree_command("cmd_sync"))
     args = parser.parse_args(argv)
     if not getattr(args, "json", False):
         board = Board(args.root or find_root(Path.cwd()))

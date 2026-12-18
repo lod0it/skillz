@@ -17,7 +17,7 @@ taskflow <command>
 ```
 
 `check` · `migrate-tool` · `init` · `status` · `next` · `next-id` · `move <id> <stage> [--note TEXT] [--rejected]` ·
-`set <id> <field> <value>` · `checks` · `adopt <path> <stage>` · `index`
+`set <id> <field> <value>` · `land` · `sync` · `checks` · `adopt <path> <stage>` · `index`
 
 The task files are the single source of truth: a task's stage is the folder
 it sits in, its metadata is the header under its title. The index in
@@ -80,3 +80,11 @@ Run `check` until it prints `0 errors`, then `next`. Report: each task
 written or moved (id, title, stage), what stayed where it was and why, and
 every warning `check` printed. When `next` says several tasks fit the Loop,
 propose the Loop as the way to run them. Leave committing to the user.
+
+**In a linked worktree** (`git rev-parse --git-dir` and `--git-common-dir`
+differ), when the user or the repo's rules say to commit and push: commit,
+then run `taskflow land`. It merges the main branch, pushes, updates the main
+checkout and removes the worktree with its branch. Never leave a pull or a
+cleanup to the user. On `not landed`, nothing is lost: settle the conflict it
+names and run it again. On `NOT updated`, the next `taskflow sync` finishes
+the job; the Loop runs it before each task.

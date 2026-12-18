@@ -31,6 +31,8 @@ The repo is one set up by `/taskflow:break-it-down`: its `TASKS.md` has a "Task 
 
 **Version check, before each task (serial) and before each batch (parallel), once the previous task is closed and pushed.** Run `python3 ${CLAUDE_SKILL_DIR}/version_check.py ${CLAUDE_SKILL_DIR}` (zero tokens; it always exits 0). `ok <v>` and `unknown` (no installed-plugins file, no version in the path, e.g. the lab run from source): go on. `restart <loaded> <installed>`: the installed taskflow is newer than the procedure this session loaded, so start nothing: leave the checkout clean (commit the pipeline state if needed), and write the closing summary opening with the line `taskflow updated <loaded> → <installed>: restart the session and run /taskflow:loop-it again`, then the usual restart (`/clear`, then `/taskflow:loop-it`). This is a stop condition like the worn context of section 6.
 
+**Sync, before each task (serial) and before each batch (parallel).** Run `taskflow sync`. It brings the main checkout to its remote, so work that another session landed (a grill in a worktree) reaches the Loop with no hand work. It also removes the worktrees that landed and are idle. `merged with the remote` → run `taskflow exclusive "<Test command>"` before you go on; red → stop. `NOT updated` or `sync stopped` → go on with what is there, with one line in the closing summary.
+
 In this order:
 
 1. **Verification backlog:** `taskflow checks` lists `05_to-be-tested`. Every task there not marked `[needs the user]` waits for a verifier: go to section 4 with it, lowest id first. These tasks already count as done for dependencies, so later tasks build on them: an unverified base is the most expensive bug. With `$ARGUMENTS` = `verify`, stop when this list is empty.
@@ -87,7 +89,7 @@ Then: `git status --porcelain --untracked-files=no` is empty and `taskflow check
 
 1. **Pushed:** count it.
 2. **No upstream** (`git rev-parse --abbrev-ref @{u}` fails): do not push; line "not pushed: no upstream". Do not set one.
-3. **Rejected** (the remote is ahead): do not pull, merge or rebase; line "push rejected: pull first". Keep working locally; later tasks try again and meet the same rejection without retrying within a task.
+3. **Rejected** (the remote is ahead: another session landed work): run `taskflow sync`. When it prints `merged with the remote`, run `taskflow exclusive "<Test command>"` and `taskflow check`; green → push once more. Red → stop, no revert: the user decides. When sync stops or prints `NOT updated`, do not push; its line goes in the closing summary.
 4. **Offline or any other failure:** line "push failed: <first line of git's error>". No retry.
 
 After a case 2, 3 or 4 skip the push step for the rest of the run (one line, not one per task), except that a rejection or failure may be tried once more after the next verified task.
